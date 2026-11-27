@@ -3,25 +3,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-    <title>Aplikasi KP4 Online — SMKN 1 Wakatobi</title>
-    <link rel="icon" type="image/png" href="./icon-sekolah.png">
+    <title>e-KP4 SMKN 1 Wakatobi</title>
+    <link rel="icon" type="image/png" href="./icon.png">
     <link rel="stylesheet" href="style.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-    <div class="no-print app-container">
-        <header class="app-header">
-            <div class="header-brand">
-                <img src="./icon-sekolah.png" alt="Logo SMKN 1 Wakatobi" class="brand-logo" onerror="this.style.display='none'">
-                <div>
-                    <h1>KP4 Online SMKN 1 Wakatobi</h1>
-                    <p>Surat Keterangan Untuk Mendapatkan Pembayaran Tunjangan Keluarga</p>
+    <!-- HALAMAN LOGIN e-KP4 (SESUAI DESAIN REFERENSI) -->
+    <section id="loginScreen" class="no-print login-page-bg">
+        <div class="bg-wave-top-right"></div>
+        <div class="bg-wave-bottom-left"></div>
+        <div class="bg-dots-top-left"></div>
+        <div class="bg-dots-bottom-right"></div>
+
+        <div class="login-card-container">
+            <!-- PANEL KIRI: HERO SEKOLAH & LOGO e-KP4 -->
+            <div class="login-hero-panel">
+                <div class="hero-top-ribbon"></div>
+                <div class="hero-center-content">
+                    <div class="hero-logo-box">
+                        <img src="./icon.png" alt="Logo e-KP4 SMKN 1 Wakatobi">
+                    </div>
+                </div>
+                <div class="hero-bottom-banner">
+                    <h2>SURAT KETERANGAN</h2>
+                    <div class="hero-gold-line"></div>
+                    <p>UNTUK MENDAPATKAN PEMBAYARAN<br>TUNJANGAN KELUARGA</p>
                 </div>
             </div>
-            <div class="header-actions desktop-only">
-                <button type="button" class="btn btn-primary" onclick="simpanDataKP4()">Simpan Data</button>
-                <button type="button" class="btn btn-success" onclick="cetakSuratKP4()">Cetak / Simpan PDF</button>
+
+            <!-- PANEL KANAN: FORM LOGIN -->
+            <div class="login-form-panel">
+                <div class="login-form-inner">
+                    <img src="./logo_sekolah.png" alt="Logo Tut Wuri Handayani" class="login-tutwuri-logo">
+                    <h1>Selamat Datang</h1>
+                    <p class="login-subtitle">Silakan login untuk mengakses e-KP4<br>SMKN 1 Wakatobi</p>
+
+                    <div id="loginAlert" class="login-alert hidden"></div>
+
+                    <form id="formLoginKP4" onsubmit="prosesLogin(event)">
+                        <div class="login-input-group">
+                            <span class="input-icon-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+                                </svg>
+                            </span>
+                            <input type="text" id="loginUsername" placeholder="Username / No. HP" autocomplete="username" required>
+                        </div>
+
+                        <div class="login-input-group">
+                            <span class="input-icon-left">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+                                </svg>
+                            </span>
+                            <input type="password" id="loginPassword" placeholder="Password" autocomplete="current-password" required>
+                            <button type="button" class="btn-toggle-pass" onclick="togglePasswordLogin()" aria-label="Tampilkan Password">
+                                <svg id="iconEyePass" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="login-options-row">
+                            <label class="remember-label">
+                                <input type="checkbox" id="rememberMe" checked>
+                                <span>Ingat Saya</span>
+                            </label>
+                            <a href="#" class="forgot-link" onclick="lupaPasswordInfo(event)">Lupa Password?</a>
+                        </div>
+
+                        <button type="submit" id="btnSubmitLogin" class="btn-login-submit">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>
+                            </svg>
+                            <span>Login</span>
+                        </button>
+                    </form>
+
+                    <div class="login-footer-school">
+                        <div class="school-divider">
+                            <span>SMKN 1 Wakatobi</span>
+                        </div>
+                        <p class="school-motto">Berprestasi, Berkarakter, dan Berdaya Saing</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- APLIKASI UTAMA e-KP4 (MUNCUL SETELAH LOGIN BERHASIL) -->
+    <div id="mainAppWrapper" class="no-print app-container hidden">
+        <header class="app-header">
+            <div class="header-brand">
+                <img src="./icon.png" alt="Logo e-KP4 SMKN 1 Wakatobi" class="brand-logo" onerror="this.style.display='none'">
+                <div>
+                    <h1>e-KP4 SMKN 1 Wakatobi</h1>
+                    <p id="userSessionBadge">Surat Keterangan Untuk Mendapatkan Pembayaran Tunjangan Keluarga</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn btn-primary desktop-only" onclick="simpanDataKP4()">Simpan Data</button>
+                <button type="button" class="btn btn-success desktop-only" onclick="cetakSuratKP4()">Cetak / Simpan PDF</button>
+                <button type="button" id="btnCetakSemuaDesktop" class="btn btn-warning desktop-only hidden" onclick="cetakSemuaKP4Admin()">Cetak Semua</button>
+                <button type="button" class="btn btn-logout" onclick="logoutKP4()">Keluar</button>
             </div>
         </header>
 
@@ -31,7 +117,7 @@
             <div class="card">
                 <h3>Pilih Nama Guru</h3>
                 <div class="form-group">
-                    <label for="pilihGuru">Cari Nama & NIP Anda</label>
+                    <label for="pilihGuru">Nama & NIP Pegawai</label>
                     <select id="pilihGuru" onchange="pilihGuruDariDropdown()">
                         <option value="">-- Memuat daftar guru... --</option>
                     </select>
@@ -175,8 +261,9 @@
 
         <!-- BILAH TOMBOL KHUSUS HP -->
         <div class="mobile-bottom-bar">
-            <button type="button" class="btn btn-primary" onclick="simpanDataKP4()">Simpan Data</button>
-            <button type="button" class="btn btn-success" onclick="cetakSuratKP4()">Simpan PDF / Cetak</button>
+            <button type="button" class="btn btn-primary" onclick="simpanDataKP4()">Simpan</button>
+            <button type="button" class="btn btn-success" onclick="cetakSuratKP4()">Cetak PDF</button>
+            <button type="button" id="btnCetakSemuaMobile" class="btn btn-warning hidden" onclick="cetakSemuaKP4Admin()">Semua</button>
         </div>
     </div>
 
@@ -185,5 +272,6 @@
 
     <script src="config.js"></script>
     <script src="app.js"></script>
+    <script src="auth.js"></script>
 </body>
 </html>
