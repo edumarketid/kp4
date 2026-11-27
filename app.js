@@ -20,6 +20,7 @@ const OPSI_PEKERJAAN = [
     "Pensiunan",
     "Pelajar/Mahasiswa",
     "Belum Bekerja"
+    ];
 const OPSI_KETERANGAN = ["Tercatat", "Tidak Tertanggung"];
 
 document.addEventListener("DOMContentLoaded", async () => {
