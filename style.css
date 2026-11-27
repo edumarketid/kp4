@@ -467,7 +467,6 @@ body {
     .tabel-ttd td {
         vertical-align: top;
         box-sizing: border-box;
-        word-wrap: break-word;
     }
 
     .tabel-ttd td:first-child {
@@ -479,4 +478,9 @@ body {
     .tabel-ttd td:last-child {
         width: 50%;
         padding-left: 52px;
+    }
+
+    .ruang-ttd {
+        height: 52px;
+        min-height: 52px;
     }
