@@ -19,7 +19,7 @@ const OPSI_PEKERJAAN = [
     "Pensiunan",
     "Belum Bekerja"
     ];
-const OPSI_KETERANGAN = ["Tercatat", "Tidak Tertanggung"];
+const OPSI_KETERANGAN = ["Tercatat", "Tertanggung", "Tidak Tertanggung"];
 
 document.addEventListener("DOMContentLoaded", async () => {
     document.getElementById("instansi").value = INSTANSI_DEFAULT;
