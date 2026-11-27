@@ -458,18 +458,11 @@ body {
 
     .tabel-ttd {
     width: 100%;
-    box-sizing: border-box;
     border-collapse: collapse;
     margin-top: 6px;
 }
 
 .tabel-ttd td {
     vertical-align: top;
-    box-sizing: border-box;
-    padding-left: 28px;
-}
-
-.tabel-ttd td:last-child {
-    padding-left: 52px;
-}
+    padding-left: 18px;
 }
