@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Aplikasi KP4 Online — SMKN 1 Wakatobi</title>
+    <link rel="icon" type="image/png" href="./icon-sekolah.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+    <div class="no-print app-container">
+        <header class="app-header">
+            <div class="header-brand">
+                <img src="./icon-sekolah.png" alt="Logo SMKN 1 Wakatobi" class="brand-logo" onerror="this.style.display='none'">
+                <div>
+                    <h1>KP4 Online SMKN 1 Wakatobi</h1>
+                    <p>Surat Keterangan Untuk Mendapatkan Pembayaran Tunjangan Keluarga</p>
+                </div>
+            </div>
+            <div class="header-actions desktop-only">
+                <button type="button" class="btn btn-primary" onclick="simpanDataKP4()">Simpan Data</button>
+                <button type="button" class="btn btn-success" onclick="cetakSuratKP4()">Cetak / Simpan PDF</button>
+            </div>
+        </header>
+
+        <div id="statusNotif" class="notif hidden"></div>
+
+        <main class="single-column-main">
+            <div class="card">
+                <h3>Pilih Nama Guru</h3>
+                <div class="form-group">
+                    <label for="pilihGuru">Cari Nama & NIP Anda</label>
+                    <select id="pilihGuru" onchange="pilihGuruDariDropdown()">
+                        <option value="">-- Memuat daftar guru... --</option>
+                    </select>
+                    <small class="hint">Membaca data secara aman (read-only) tanpa mengubah tabel guru.</small>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>I. Identitas & Kepegawaian (Poin 1 – 12)</h3>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>1. Nama Lengkap (beserta gelar)</label>
+                        <input type="text" id="namaLengkap" placeholder="Contoh: Ajiardin, S.T., Gr." oninput="sinkronDataKeluarga()">
+                    </div>
+                    <div class="form-group">
+                        <label>2. NIP / NI PPPK</label>
+                        <input type="text" inputmode="numeric" id="nip" placeholder="Contoh: 198707092024211018">
+                    </div>
+                    <div class="form-group">
+                        <label>3. Tempat / Tanggal Lahir</label>
+                        <input type="text" id="ttl" placeholder="Contoh: Numana, 09 Juli 1987">
+                    </div>
+                    <div class="form-group">
+                        <label>4. Jenis Kelamin</label>
+                        <select id="jenisKelamin">
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>5. Agama</label>
+                        <select id="agama">
+                            <option value="Islam">Islam</option>
+                            <option value="Kristen">Kristen</option>
+                            <option value="Katolik">Katolik</option>
+                            <option value="Hindu">Hindu</option>
+                            <option value="Buddha">Buddha</option>
+                            <option value="Konghucu">Konghucu</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>6. Status Kepegawaian</label>
+                        <select id="statusKepegawaian" onchange="ubahStatusKepegawaian()">
+                            <option value="Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)">Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)</option>
+                            <option value="Pegawai Negeri Sipil (PNS)">Pegawai Negeri Sipil (PNS)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>7. Jabatan Struktural / Fungsional (sesuai SK Pengangkatan)</label>
+                    <input type="text" id="jabatan" placeholder="Contoh: Ahli Pertama - Guru Teknik Jaringan Komputer dan Telekomunikasi">
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>8. Pangkat / Golongan</label>
+                        <select id="pangkatGolongan"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>9. Pada Instansi, Dep. / Lembaga (Dikunci)</label>
+                        <input type="text" id="instansi" readonly class="input-locked">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>10. Masa Kerja Golongan (2 Digit)</label>
+                        <div class="masa-kerja-box">
+                            <input type="text" inputmode="numeric" id="mkTahun" maxlength="2" placeholder="01" oninput="formatDuaDigit(this)">
+                            <span>Tahun</span>
+                            <input type="text" inputmode="numeric" id="mkBulan" maxlength="2" placeholder="10" oninput="formatDuaDigit(this)">
+                            <span>Bulan</span>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>11. Gaji Pokok Sesuai KGB / SK Terakhir</label>
+                        <input type="number" inputmode="numeric" id="gajiPokok" placeholder="Contoh: 3203600">
+                        <small class="hint" id="infoDasarPP">Otomatis: PP. No. 11 Tahun 2024</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>12. Alamat / Tempat Tinggal</label>
+                    <input type="text" id="alamat" placeholder="Contoh: Desa Numana Kec. Wangi-Wangi Selatan Kab. Wakatobi">
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>II. Penghasilan & Susunan Keluarga (Poin 13)</h3>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>13.a Penghasilan Lain (Rp — 0 jika tidak ada)</label>
+                        <input type="number" inputmode="numeric" id="penghasilanLain" value="0">
+                    </div>
+                    <div class="form-group">
+                        <label>13.b Pensiun / Pensiun Janda (Rp — 0 jika tidak ada)</label>
+                        <input type="number" inputmode="numeric" id="pensiun" value="0">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>13.c Kawin Sah Dengan (Otomatis dari Baris ke-2)</label>
+                    <input type="text" id="kawinSahDengan" readonly class="input-locked" placeholder="Otomatis terisi dari nama istri/suami">
+                </div>
+
+                <div class="keluarga-header">
+                    <label>13.d Susunan Keluarga</label>
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="tambahBarisAnak()">+ Tambah Anak</button>
+                </div>
+
+                <div id="listKeluargaInput" class="keluarga-cards-container"></div>
+
+                <div class="form-group" style="margin-top: 12px;">
+                    <label>13.e Jumlah Anak Seluruhnya (Otomatis dihitung mulai no. 3)</label>
+                    <input type="text" id="jumlahAnakInfo" readonly class="input-locked">
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>III. Tanggal Pengesahan & Kepala Sekolah</h3>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Tempat & Tanggal Surat (Input Manual)</label>
+                        <input type="text" id="tanggalSurat" placeholder="Contoh: Wangi-Wangi, 3 Desember 2025">
+                    </div>
+                    <div class="form-group">
+                        <label>Jabatan Penandatangan Sekolah</label>
+                        <input type="text" id="jabatanKepsek" value="Kepala Sekolah,">
+                    </div>
+                    <div class="form-group">
+                        <label>Nama Kepala Sekolah / Plt.</label>
+                        <input type="text" id="namaKepsek" placeholder="Contoh: Abdul Kaharuddin, S.Pd.I.">
+                    </div>
+                    <div class="form-group">
+                        <label>NIP Kepala Sekolah</label>
+                        <input type="text" inputmode="numeric" id="nipKepsek" placeholder="Contoh: 197511222010011007">
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- BILAH TOMBOL KHUSUS HP -->
+        <div class="mobile-bottom-bar">
+            <button type="button" class="btn btn-primary" onclick="simpanDataKP4()">Simpan Data</button>
+            <button type="button" class="btn btn-success" onclick="cetakSuratKP4()">Simpan PDF / Cetak</button>
+        </div>
+    </div>
+
+    <!-- AREA CETAK RESMI KP4 (MUNCUL SAAT DICETAK / SIMPAN PDF) -->
+    <div id="printOnlyArea" class="print-only"></div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
