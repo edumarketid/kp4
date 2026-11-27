@@ -4,7 +4,22 @@ let dataKeluarga = [
     { nama: "", tglLahir: "", tglKawin: "", pekerjaan: "PPPK", keterangan: "Tidak Tertanggung" }
 ];
 
-const OPSI_PEKERJAAN = ["PPPK", "PNS", "Belum Bekerja"];
+const OPSI_PEKERJAAN = [
+    "PPPK",
+    "PNS",
+    "Karyawan Swasta",
+    "Wiraswasta",
+    "Wirausaha",
+    "Pedagang",
+    "Nelayan/Perikanan",
+    "Petani/Pekebun",
+    "TNI AD",
+    "Polri",
+    "Buruh Harian Lepas",
+    "Ibu Rumah Tangga",
+    "Pensiunan",
+    "Pelajar/Mahasiswa",
+    "Belum Bekerja"
 const OPSI_KETERANGAN = ["Tercatat", "Tidak Tertanggung"];
 
 document.addEventListener("DOMContentLoaded", async () => {
