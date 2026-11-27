@@ -15,7 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     await muatDaftarGuruReadOnly();
 });
 
-// 1. BACA SAJA (SELECT) DARI TABEL GURU SUPABASE
+// 1. BACA SAJA (SELECT) DARI TABEL GURU SUPABASE (KOLOM: nama_guru & nip)
 async function muatDaftarGuruReadOnly() {
     const selectGuru = document.getElementById("pilihGuru");
     try {
@@ -26,30 +26,31 @@ async function muatDaftarGuruReadOnly() {
         if (error) throw error;
 
         daftarGuru = (data || []).sort((a, b) => {
-            const namaA = (a.nama_lengkap || a.nama || a.NAMA || "").toLowerCase();
-            const namaB = (b.nama_lengkap || b.nama || b.NAMA || "").toLowerCase();
+            const namaA = (a.nama_guru || "").toLowerCase();
+            const namaB = (b.nama_guru || "").toLowerCase();
             return namaA.localeCompare(namaB);
         });
 
         selectGuru.innerHTML = `<option value="">-- Pilih Nama Anda (${daftarGuru.length} guru) --</option>`;
 
         daftarGuru.forEach((g, idx) => {
-            const nama = g.nama_lengkap || g.nama || g.NAMA || "Tanpa Nama";
-            const nip = g.nip || g.NIP || "-";
+            const nama = g.nama_guru || "Tanpa Nama";
+            const nip = g.nip || "-";
             const opt = document.createElement("option");
             opt.value = idx;
             opt.textContent = `${nama} — ${nip}`;
             selectGuru.appendChild(opt);
         });
 
+        // Otomatis tarik data Kepala Sekolah / Plt. Kepala Sekolah jika tercantum di tabel guru
         const kepsek = daftarGuru.find(g => {
-            const jab = (g.jabatan || g.JABATAN || g.tugas_tambahan || "").toLowerCase();
+            const jab = (g.jabatan || g.tugas_tambahan || "").toLowerCase();
             return jab.includes("kepala sekolah");
         });
         if (kepsek) {
-            document.getElementById("namaKepsek").value = kepsek.nama_lengkap || kepsek.nama || kepsek.NAMA || "";
-            document.getElementById("nipKepsek").value = kepsek.nip || kepsek.NIP || "";
-            const jabKepsek = (kepsek.jabatan || kepsek.JABATAN || "").toLowerCase();
+            document.getElementById("namaKepsek").value = kepsek.nama_guru || "";
+            document.getElementById("nipKepsek").value = kepsek.nip || "";
+            const jabKepsek = (kepsek.jabatan || kepsek.tugas_tambahan || "").toLowerCase();
             document.getElementById("jabatanKepsek").value = jabKepsek.includes("plt") ? "Plt. Kepala Sekolah," : "Kepala Sekolah,";
         }
     } catch (err) {
@@ -66,8 +67,8 @@ async function pilihGuruDariDropdown() {
     const guru = daftarGuru[Number(idx)];
     if (!guru) return;
 
-    const nama = guru.nama_lengkap || guru.nama || guru.NAMA || "";
-    const nip = String(guru.nip || guru.NIP || "").trim();
+    const nama = guru.nama_guru || "";
+    const nip = String(guru.nip || "").trim();
 
     document.getElementById("namaLengkap").value = nama;
     document.getElementById("nip").value = nip;
@@ -92,6 +93,7 @@ async function pilihGuruDariDropdown() {
         ubahStatusKepegawaian();
     }
 
+    // Cek apakah guru sudah pernah menyimpan KP4 di tabel kp4_data
     if (nip && nip !== "-") {
         const { data: existing } = await supabaseClient
             .from("kp4_data")
