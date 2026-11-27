@@ -1,0 +1,521 @@
+let daftarGuru = [];
+let dataKeluarga = [
+    { nama: "", tglLahir: "", tglKawin: "", pekerjaan: "PPPK", keterangan: "Tercatat" },
+    { nama: "", tglLahir: "", tglKawin: "", pekerjaan: "PPPK", keterangan: "Tidak Tertanggung" }
+];
+
+const OPSI_PEKERJAAN = ["PPPK", "PNS", "Belum Bekerja"];
+const OPSI_KETERANGAN = ["Tercatat", "Tidak Tertanggung"];
+
+document.addEventListener("DOMContentLoaded", async () => {
+    document.getElementById("instansi").value = INSTANSI_DEFAULT;
+    ubahStatusKepegawaian();
+    renderKartuKeluargaInput();
+    sinkronDataKeluarga();
+    await muatDaftarGuruReadOnly();
+});
+
+// 1. BACA SAJA (SELECT) DARI TABEL GURU SUPABASE
+async function muatDaftarGuruReadOnly() {
+    const selectGuru = document.getElementById("pilihGuru");
+    try {
+        const { data, error } = await supabaseClient
+            .from("guru")
+            .select("*");
+
+        if (error) throw error;
+
+        daftarGuru = (data || []).sort((a, b) => {
+            const namaA = (a.nama_lengkap || a.nama || a.NAMA || "").toLowerCase();
+            const namaB = (b.nama_lengkap || b.nama || b.NAMA || "").toLowerCase();
+            return namaA.localeCompare(namaB);
+        });
+
+        selectGuru.innerHTML = `<option value="">-- Pilih Nama Anda (${daftarGuru.length} guru) --</option>`;
+
+        daftarGuru.forEach((g, idx) => {
+            const nama = g.nama_lengkap || g.nama || g.NAMA || "Tanpa Nama";
+            const nip = g.nip || g.NIP || "-";
+            const opt = document.createElement("option");
+            opt.value = idx;
+            opt.textContent = `${nama} — ${nip}`;
+            selectGuru.appendChild(opt);
+        });
+
+        const kepsek = daftarGuru.find(g => {
+            const jab = (g.jabatan || g.JABATAN || g.tugas_tambahan || "").toLowerCase();
+            return jab.includes("kepala sekolah");
+        });
+        if (kepsek) {
+            document.getElementById("namaKepsek").value = kepsek.nama_lengkap || kepsek.nama || kepsek.NAMA || "";
+            document.getElementById("nipKepsek").value = kepsek.nip || kepsek.NIP || "";
+            const jabKepsek = (kepsek.jabatan || kepsek.JABATAN || "").toLowerCase();
+            document.getElementById("jabatanKepsek").value = jabKepsek.includes("plt") ? "Plt. Kepala Sekolah," : "Kepala Sekolah,";
+        }
+    } catch (err) {
+        console.error("Gagal membaca tabel guru:", err);
+        selectGuru.innerHTML = `<option value="">-- Gagal memuat tabel guru (Isi manual) --</option>`;
+    }
+}
+
+// 2. SAAT GURU DIPILIH DARI DROPDOWN
+async function pilihGuruDariDropdown() {
+    const idx = document.getElementById("pilihGuru").value;
+    if (idx === "") return;
+
+    const guru = daftarGuru[Number(idx)];
+    if (!guru) return;
+
+    const nama = guru.nama_lengkap || guru.nama || guru.NAMA || "";
+    const nip = String(guru.nip || guru.NIP || "").trim();
+
+    document.getElementById("namaLengkap").value = nama;
+    document.getElementById("nip").value = nip;
+
+    if (guru.ttl || guru.tempat_tanggal_lahir) {
+        document.getElementById("ttl").value = guru.ttl || guru.tempat_tanggal_lahir;
+    }
+    if (guru.jenis_kelamin || guru.jk) {
+        const jkRaw = String(guru.jenis_kelamin || guru.jk).toLowerCase();
+        document.getElementById("jenisKelamin").value = (jkRaw === "p" || jkRaw.includes("perempuan")) ? "Perempuan" : "Laki-laki";
+    }
+    if (guru.agama) {
+        document.getElementById("agama").value = guru.agama;
+    }
+    if (guru.status_kepegawaian) {
+        const stRaw = String(guru.status_kepegawaian).toUpperCase();
+        if (stRaw.includes("PNS") && !stRaw.includes("PPPK")) {
+            document.getElementById("statusKepegawaian").value = "Pegawai Negeri Sipil (PNS)";
+        } else {
+            document.getElementById("statusKepegawaian").value = "Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)";
+        }
+        ubahStatusKepegawaian();
+    }
+
+    if (nip && nip !== "-") {
+        const { data: existing } = await supabaseClient
+            .from("kp4_data")
+            .select("*")
+            .eq("nip", nip)
+            .maybeSingle();
+
+        if (existing) {
+            isiFormDariDatabaseKP4(existing);
+            tampilkanNotif("Data KP4 tersimpan milik " + nama + " berhasil dimuat.", "success");
+            return;
+        }
+    }
+
+    dataKeluarga[0].nama = nama;
+    const tglLahirDariTTL = ekstrakTanggalDariTTL(document.getElementById("ttl").value);
+    if (tglLahirDariTTL) dataKeluarga[0].tglLahir = tglLahirDariTTL;
+
+    renderKartuKeluargaInput();
+    sinkronDataKeluarga();
+}
+
+function isiFormDariDatabaseKP4(row) {
+    document.getElementById("namaLengkap").value = row.nama_lengkap || "";
+    document.getElementById("nip").value = row.nip || "";
+    document.getElementById("ttl").value = row.tempat_tanggal_lahir || "";
+    document.getElementById("jenisKelamin").value = row.jenis_kelamin || "Laki-laki";
+    document.getElementById("agama").value = row.agama || "Islam";
+    document.getElementById("statusKepegawaian").value = row.status_kepegawaian || "Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)";
+    ubahStatusKepegawaian();
+
+    document.getElementById("jabatan").value = row.jabatan || "";
+    document.getElementById("pangkatGolongan").value = row.pangkat_golongan || "";
+    document.getElementById("mkTahun").value = row.masa_kerja_tahun || "";
+    document.getElementById("mkBulan").value = row.masa_kerja_bulan || "";
+    document.getElementById("gajiPokok").value = row.gaji_pokok || "";
+    document.getElementById("alamat").value = row.alamat || "";
+    document.getElementById("penghasilanLain").value = row.penghasilan_lain || 0;
+    document.getElementById("pensiun").value = row.pensiun || 0;
+    document.getElementById("tanggalSurat").value = row.tanggal_surat || "";
+
+    if (row.kepala_sekolah_nama) document.getElementById("namaKepsek").value = row.kepala_sekolah_nama;
+    if (row.kepala_sekolah_nip) document.getElementById("nipKepsek").value = row.kepala_sekolah_nip;
+    if (row.kepala_sekolah_jabatan) document.getElementById("jabatanKepsek").value = row.kepala_sekolah_jabatan;
+
+    if (Array.isArray(row.susunan_keluarga) && row.susunan_keluarga.length >= 2) {
+        dataKeluarga = row.susunan_keluarga;
+    }
+
+    renderKartuKeluargaInput();
+    sinkronDataKeluarga();
+}
+
+// 3. PERUBAHAN STATUS KEPEGAWAIAN (PNS / PPPK)
+function ubahStatusKepegawaian() {
+    const status = document.getElementById("statusKepegawaian").value;
+    const ref = REFERENSI_KEPEGAWAIAN[status];
+    const selectPangkat = document.getElementById("pangkatGolongan");
+
+    selectPangkat.innerHTML = "";
+    ref.pangkatGolongan.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = item;
+        selectPangkat.appendChild(opt);
+    });
+
+    document.getElementById("infoDasarPP").textContent = `Otomatis: ${ref.dasarPP}`;
+}
+
+// 4. KARTU SUSUNAN KELUARGA (NYAMAN DI HP MAUPUN LAPTOP)
+function renderKartuKeluargaInput() {
+    const container = document.getElementById("listKeluargaInput");
+    container.innerHTML = "";
+
+    dataKeluarga.forEach((item, index) => {
+        const nomor = index + 1;
+        const isPegawai = index === 0;
+        const isPasangan = index === 1;
+        const isAnak = index >= 2;
+
+        const labelPeran = isPegawai
+            ? "No. 1 — Pegawai (Otomatis)"
+            : (isPasangan ? "No. 2 — Istri / Suami" : `No. ${nomor} — Anak ke-${index - 1}`);
+
+        const placeholderNama = isPegawai
+            ? "Otomatis dari Poin 1"
+            : (isPasangan ? "Nama lengkap istri / suami" : `Nama lengkap anak ke-${index - 1}`);
+
+        const pekerjaanOptions = OPSI_PEKERJAAN.map(op =>
+            `<option value="${op}" ${item.pekerjaan === op ? "selected" : ""}>${op}</option>`
+        ).join("");
+
+        const keteranganOptions = OPSI_KETERANGAN.map(op =>
+            `<option value="${op}" ${item.keterangan === op ? "selected" : ""}>${op}</option>`
+        ).join("");
+
+        const card = document.createElement("div");
+        card.className = "keluarga-item-card";
+        card.innerHTML = `
+            <div class="keluarga-item-head">
+                <span class="badge-peran">${labelPeran}</span>
+                ${isAnak ? `<button type="button" class="btn btn-danger" onclick="hapusBarisAnak(${index})">Hapus</button>` : ""}
+            </div>
+            <div class="keluarga-item-grid">
+                <div class="full-span">
+                    <label>Nama Lengkap</label>
+                    <input type="text" id="kelNama_${index}" value="${escapeHtml(item.nama)}" placeholder="${placeholderNama}"
+                        ${isPegawai ? "readonly class='input-locked'" : ""}
+                        oninput="updateBarisKeluarga(${index}, 'nama', this.value)">
+                </div>
+                <div>
+                    <label>Tanggal Kelahiran (DD/MM/YYYY)</label>
+                    <input type="text" value="${escapeHtml(item.tglLahir)}" placeholder="09/07/1987"
+                        oninput="updateBarisKeluarga(${index}, 'tglLahir', this.value)">
+                </div>
+                ${isPasangan ? `
+                <div>
+                    <label>Tanggal Perkawinan (DD/MM/YYYY)</label>
+                    <input type="text" value="${escapeHtml(item.tglKawin)}" placeholder="29/04/2011"
+                        oninput="updateBarisKeluarga(${index}, 'tglKawin', this.value)">
+                </div>` : ""}
+                <div>
+                    <label>Pekerjaan</label>
+                    <select onchange="updateBarisKeluarga(${index}, 'pekerjaan', this.value)">
+                        ${pekerjaanOptions}
+                    </select>
+                </div>
+                <div>
+                    <label>Keterangan</label>
+                    <select onchange="updateBarisKeluarga(${index}, 'keterangan', this.value)">
+                        ${keteranganOptions}
+                    </select>
+                </div>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function updateBarisKeluarga(index, field, value) {
+    dataKeluarga[index][field] = value;
+    sinkronDataKeluarga();
+}
+
+function tambahBarisAnak() {
+    dataKeluarga.push({
+        nama: "",
+        tglLahir: "",
+        tglKawin: "",
+        pekerjaan: "Belum Bekerja",
+        keterangan: "Tidak Tertanggung"
+    });
+    renderKartuKeluargaInput();
+    sinkronDataKeluarga();
+}
+
+function hapusBarisAnak(index) {
+    if (index >= 2) {
+        dataKeluarga.splice(index, 1);
+        renderKartuKeluargaInput();
+        sinkronDataKeluarga();
+    }
+}
+
+function sinkronDataKeluarga() {
+    const nama = document.getElementById("namaLengkap").value.trim();
+    dataKeluarga[0].nama = nama;
+
+    const inputNamaBaris1 = document.getElementById("kelNama_0");
+    if (inputNamaBaris1) inputNamaBaris1.value = nama;
+
+    const namaPasangan = (dataKeluarga[1]?.nama || "").trim();
+    document.getElementById("kawinSahDengan").value = namaPasangan;
+
+    const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
+    document.getElementById("jumlahAnakInfo").value = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)}) orang anak`;
+}
+
+// 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (TABEL HANYA MUNCUL SAAT DICETAK)
+function cetakSuratKP4() {
+    sinkronDataKeluarga();
+
+    const nama = document.getElementById("namaLengkap").value.trim() || "-";
+    const nip = document.getElementById("nip").value.trim() || "-";
+    const ttl = document.getElementById("ttl").value.trim() || "-";
+    const jk = document.getElementById("jenisKelamin").value;
+    const agama = document.getElementById("agama").value;
+    const status = document.getElementById("statusKepegawaian").value;
+    const jabatan = document.getElementById("jabatan").value.trim() || "-";
+    const pangkat = document.getElementById("pangkatGolongan").value || "-";
+    const instansi = document.getElementById("instansi").value;
+    const mkTahun = (document.getElementById("mkTahun").value.trim() || "00").padStart(2, "0");
+    const mkBulan = (document.getElementById("mkBulan").value.trim() || "00").padStart(2, "0");
+    const gaji = Number(document.getElementById("gajiPokok").value || 0);
+    const alamat = document.getElementById("alamat").value.trim() || "-";
+    const penghasilanLain = Number(document.getElementById("penghasilanLain").value || 0);
+    const pensiun = Number(document.getElementById("pensiun").value || 0);
+    const namaPasangan = (dataKeluarga[1]?.nama || "").trim() || "-";
+    const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
+    const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
+    const dasarPP = REFERENSI_KEPEGAWAIAN[status].dasarPP;
+    const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, ......................";
+    const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Kepala Sekolah,";
+    const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
+    const nipKepsek = document.getElementById("nipKepsek").value.trim() || "-";
+
+    const barisKeluargaHtml = dataKeluarga.map((item, idx) => `
+        <tr>
+            <td class="text-center">${idx + 1}</td>
+            <td>${escapeHtml(item.nama || "-")}</td>
+            <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
+            <td class="text-center">${idx === 1 ? escapeHtml(item.tglKawin || "") : ""}</td>
+            <td class="text-center">${escapeHtml(item.pekerjaan || "")}</td>
+            <td class="text-center">${escapeHtml(item.keterangan || "")}</td>
+        </tr>
+    `).join("");
+
+    document.getElementById("printOnlyArea").innerHTML = `
+        <div class="surat-kp4">
+            <div class="kop-surat">
+                <img src="./media-sekolah/kop_sekolah.png" alt="Kop SMKN 1 Wakatobi" onerror="this.style.display='none'; document.getElementById('kopFallback').style.display='block';">
+                <div id="kopFallback" style="display:none; text-align:center; border-bottom:3px double #000; padding-bottom:6px; margin-bottom:8px;">
+                    <div style="font-size:12pt; font-weight:bold;">PEMERINTAH PROVINSI SULAWESI TENGGARA</div>
+                    <div style="font-size:12pt; font-weight:bold;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+                    <div style="font-size:14pt; font-weight:bold;">SMKN 1 WAKATOBI</div>
+                    <div style="font-size:9pt;">Jalan Menara Waha No. 68 Wangi-Wangi, Wapia Pia Kecamatan Wangi-Wangi</div>
+                    <div style="font-size:9pt;">Website: smknegeri1wakatobi.sch.id, E-mail: wangiwangismk274@gmail.com (93791)</div>
+                </div>
+            </div>
+
+            <div class="judul-surat">
+                <div>SURAT KETERANGAN</div>
+                <div>UNTUK MENDAPATKAN PEMBAYARAN TUNJANGAN KELUARGA</div>
+            </div>
+
+            <p class="pembuka-surat">Yang bertanda tangan di bawah ini:</p>
+
+            <table class="tabel-identitas">
+                <tr><td class="col-no">1.</td><td class="col-label">Nama Lengkap</td><td class="col-sep">:</td><td>${escapeHtml(nama)}</td></tr>
+                <tr><td class="col-no">2.</td><td class="col-label">NIP</td><td class="col-sep">:</td><td>${escapeHtml(nip)}</td></tr>
+                <tr><td class="col-no">3.</td><td class="col-label">Tempat / Tanggal Lahir</td><td class="col-sep">:</td><td>${escapeHtml(ttl)}</td></tr>
+                <tr><td class="col-no">4.</td><td class="col-label">Jenis Kelamin</td><td class="col-sep">:</td><td>${escapeHtml(jk)}</td></tr>
+                <tr><td class="col-no">5.</td><td class="col-label">Agama</td><td class="col-sep">:</td><td>${escapeHtml(agama)}</td></tr>
+                <tr><td class="col-no">6.</td><td class="col-label">Status Kepegawaian</td><td class="col-sep">:</td><td>${escapeHtml(status)}</td></tr>
+                <tr><td class="col-no">7.</td><td class="col-label">Jabatan Struktural / Fungsional</td><td class="col-sep">:</td><td>${escapeHtml(jabatan)}</td></tr>
+                <tr><td class="col-no">8.</td><td class="col-label">Pangkat / Golongan</td><td class="col-sep">:</td><td>${escapeHtml(pangkat)}</td></tr>
+                <tr><td class="col-no">9.</td><td class="col-label">Pada Instansi, Dep. / Lembaga</td><td class="col-sep">:</td><td>${escapeHtml(instansi)}</td></tr>
+                <tr><td class="col-no">10.</td><td class="col-label">Masa Kerja Golongan</td><td class="col-sep">:</td><td>${mkTahun} Tahun ${mkBulan} Bulan</td></tr>
+                <tr><td class="col-no">11.</td><td class="col-label">Digaji menurut ${escapeHtml(dasarPP)}</td><td class="col-sep">:</td><td>${escapeHtml(dasarPP)} dengan gaji pokok Rp. ${formatRupiah(gaji)}</td></tr>
+                <tr><td class="col-no">12.</td><td class="col-label">Alamat / Tempat Tinggal</td><td class="col-sep">:</td><td>${escapeHtml(alamat)}</td></tr>
+            </table>
+
+            <div class="poin-13">
+                <div>13. Menerangkan dengan sesungguhnya bahwa saya :</div>
+                <table class="tabel-sub13">
+                    <tr>
+                        <td class="sub-huruf">a.</td>
+                        <td class="sub-teks">Disamping jabatan utama tersebut, bekerja pula sebagai<br>dengan mendapatkan penghasilan sebesar</td>
+                        <td class="col-sep">:</td>
+                        <td>${penghasilanLain > 0 ? "Rp. " + formatRupiah(penghasilanLain) : "Rp. -"}</td>
+                    </tr>
+                    <tr>
+                        <td class="sub-huruf">b.</td>
+                        <td class="sub-teks">Mempunyai pensiun/pensiun janda</td>
+                        <td class="col-sep">:</td>
+                        <td>${pensiun > 0 ? "Rp. " + formatRupiah(pensiun) : "Rp. -"}</td>
+                    </tr>
+                    <tr>
+                        <td class="sub-huruf">c.</td>
+                        <td class="sub-teks">Kawin sah dengan</td>
+                        <td class="col-sep">:</td>
+                        <td>${escapeHtml(namaPasangan)}</td>
+                    </tr>
+                    <tr>
+                        <td class="sub-huruf">d.</td>
+                        <td class="sub-teks" colspan="3">Mempunyai susunan keluarga sebagai berikut :</td>
+                    </tr>
+                </table>
+
+                <table class="tabel-keluarga-cetak">
+                    <thead>
+                        <tr>
+                            <th style="width:32px;">No.</th>
+                            <th>Nama Isteri / Suami<br>Tanggungan</th>
+                            <th style="width:88px;">Tanggal<br>Kelahiran</th>
+                            <th style="width:88px;">Perkawinan</th>
+                            <th style="width:105px;">Pekerjaan</th>
+                            <th style="width:120px;">Keterangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>${barisKeluargaHtml}</tbody>
+                </table>
+
+                <div class="poin-13e">
+                    <span class="sub-huruf-inline">e.</span>
+                    Jumlah anak seluruhnya: <strong>${teksJumlahAnak}</strong> orang yang menjadi tanggungan (termasuk yang tidak dalam daftar gaji).
+                </div>
+            </div>
+
+            <p class="penutup-surat">
+                Keterangan ini saya buat dengan sesungguhnya dan apabila keterangan ini ternyata tidak benar/palsu saya bersedia dituntut di muka pengadilan berdasarkan Undang-Undang yang berlaku dan bersedia mengembalikan semua penghasilan yang telah saya terima yang seharusnya bukan menjadi hak saya.
+            </p>
+
+            <table class="tabel-ttd">
+                <tr>
+                    <td style="width:52%;">
+                        Mengetahui,<br>
+                        ${escapeHtml(jabatanKepsek)}
+                        <div class="ruang-ttd"></div>
+                        <strong style="text-decoration:underline;">${escapeHtml(namaKepsek)}</strong><br>
+                        NIP. ${escapeHtml(nipKepsek)}
+                    </td>
+                    <td style="width:48%;">
+                        ${escapeHtml(tanggalSurat)}<br>
+                        Yang Menerangkan,
+                        <div class="ruang-ttd"></div>
+                        <strong style="text-decoration:underline;">${escapeHtml(nama)}</strong><br>
+                        NIP. ${escapeHtml(nip)}
+                    </td>
+                </tr>
+            </table>
+        </div>
+    `;
+
+    window.print();
+}
+
+// 6. SIMPAN DATA KE TABEL kp4_data SUPABASE
+async function simpanDataKP4() {
+    const nip = document.getElementById("nip").value.trim();
+    const nama = document.getElementById("namaLengkap").value.trim();
+
+    if (!nip || !nama) {
+        tampilkanNotif("Nama Lengkap dan NIP wajib diisi sebelum menyimpan!", "error");
+        return;
+    }
+
+    const payload = {
+        nip: nip,
+        nama_lengkap: nama,
+        tempat_tanggal_lahir: document.getElementById("ttl").value.trim(),
+        jenis_kelamin: document.getElementById("jenisKelamin").value,
+        agama: document.getElementById("agama").value,
+        status_kepegawaian: document.getElementById("statusKepegawaian").value,
+        jabatan: document.getElementById("jabatan").value.trim(),
+        pangkat_golongan: document.getElementById("pangkatGolongan").value,
+        instansi: document.getElementById("instansi").value,
+        masa_kerja_tahun: (document.getElementById("mkTahun").value.trim() || "00").padStart(2, "0"),
+        masa_kerja_bulan: (document.getElementById("mkBulan").value.trim() || "00").padStart(2, "0"),
+        gaji_pokok: Number(document.getElementById("gajiPokok").value || 0),
+        alamat: document.getElementById("alamat").value.trim(),
+        penghasilan_lain: Number(document.getElementById("penghasilanLain").value || 0),
+        pensiun: Number(document.getElementById("pensiun").value || 0),
+        nama_pasangan: (dataKeluarga[1]?.nama || "").trim(),
+        susunan_keluarga: dataKeluarga,
+        tanggal_surat: document.getElementById("tanggalSurat").value.trim(),
+        kepala_sekolah_nama: document.getElementById("namaKepsek").value.trim(),
+        kepala_sekolah_nip: document.getElementById("nipKepsek").value.trim(),
+        kepala_sekolah_jabatan: document.getElementById("jabatanKepsek").value.trim(),
+        updated_at: new Date().toISOString()
+    };
+
+    try {
+        const { error } = await supabaseClient
+            .from("kp4_data")
+            .upsert(payload, { onConflict: "nip" });
+
+        if (error) throw error;
+        tampilkanNotif("Data KP4 berhasil disimpan ke database!", "success");
+    } catch (err) {
+        console.error(err);
+        tampilkanNotif("Gagal menyimpan data KP4: " + err.message, "error");
+    }
+}
+
+// UTILITAS
+function formatDuaDigit(el) {
+    el.value = el.value.replace(/\D/g, "").slice(0, 2);
+}
+
+function formatRupiah(angka) {
+    return Number(angka || 0).toLocaleString("id-ID");
+}
+
+function angkaKeTerbilang(n) {
+    const satuan = ["nol", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas"];
+    if (n < 12) return satuan[n];
+    if (n < 20) return satuan[n - 10] + " belas";
+    if (n < 100) {
+        const puluh = Math.floor(n / 10);
+        const sisa = n % 10;
+        return satuan[puluh] + " puluh" + (sisa > 0 ? " " + satuan[sisa] : "");
+    }
+    return String(n);
+}
+
+function ekstrakTanggalDariTTL(ttlStr) {
+    if (!ttlStr) return "";
+    const bulanMap = {
+        januari: "01", februari: "02", maret: "03", april: "04", mei: "05", juni: "06",
+        juli: "07", agustus: "08", september: "09", oktober: "10", november: "11", desember: "12"
+    };
+    const match = ttlStr.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (!match) return "";
+    const hari = match[1].padStart(2, "0");
+    const bulan = bulanMap[match[2]];
+    const tahun = match[3];
+    return bulan ? `${hari}/${bulan}/${tahun}` : "";
+}
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+function tampilkanNotif(pesan, tipe) {
+    const el = document.getElementById("statusNotif");
+    el.textContent = pesan;
+    el.className = `notif ${tipe}`;
+    setTimeout(() => {
+        el.className = "notif hidden";
+    }, 4500);
+}
