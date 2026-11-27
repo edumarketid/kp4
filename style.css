@@ -1,0 +1,468 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: #f1f5f9;
+    color: #1e293b;
+}
+
+.app-header {
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+}
+
+.header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.brand-logo {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+}
+
+.app-header h1 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.app-header p {
+    margin: 2px 0 0;
+    font-size: 0.78rem;
+    color: #cbd5e1;
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+}
+
+.btn {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.btn:active {
+    opacity: 0.85;
+}
+
+.btn-primary {
+    background: #2563eb;
+    color: #fff;
+}
+
+.btn-success {
+    background: #16a34a;
+    color: #fff;
+}
+
+.btn-secondary {
+    background: #334155;
+    color: #fff;
+}
+
+.btn-danger {
+    background: #dc2626;
+    color: #fff;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+}
+
+.btn-sm {
+    padding: 7px 12px;
+    font-size: 0.82rem;
+}
+
+.notif {
+    max-width: 780px;
+    margin: 12px auto 0;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 500;
+}
+
+.notif.hidden {
+    display: none;
+}
+
+.notif.success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+
+.notif.error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+
+.single-column-main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 16px 14px 90px;
+}
+
+.card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e2e8f0;
+}
+
+.card h3 {
+    margin: 0 0 14px;
+    font-size: 0.98rem;
+    color: #0f172a;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 8px;
+}
+
+.form-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.form-group {
+    margin-bottom: 12px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 0.83rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #334155;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+    background: #fff;
+    color: #0f172a;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.input-locked {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+    font-weight: 600;
+    cursor: not-allowed;
+}
+
+.hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.76rem;
+    color: #64748b;
+}
+
+.masa-kerja-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.masa-kerja-box input {
+    width: 72px;
+    text-align: center;
+}
+
+.masa-kerja-box span {
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.keluarga-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.keluarga-cards-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.keluarga-item-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 12px;
+    background: #f8fafc;
+}
+
+.keluarga-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.badge-peran {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #1e3a8a;
+    background: #dbeafe;
+    padding: 3px 8px;
+    border-radius: 5px;
+}
+
+.keluarga-item-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.keluarga-item-grid .full-span {
+    grid-column: 1 / -1;
+}
+
+.keluarga-item-grid label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 3px;
+}
+
+.keluarga-item-grid input,
+.keluarga-item-grid select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 15px;
+    background: #fff;
+}
+
+.mobile-bottom-bar {
+    display: none;
+}
+
+.print-only {
+    display: none;
+}
+
+/* RESPONSIF KHUSUS HP (<= 768px) */
+@media (max-width: 768px) {
+    .desktop-only {
+        display: none;
+    }
+
+    .form-grid-2,
+    .keluarga-item-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .notif {
+        margin: 12px 14px 0;
+    }
+
+    .mobile-bottom-bar {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        border-top: 1px solid #cbd5e1;
+        padding: 10px 12px;
+        gap: 10px;
+        z-index: 60;
+        box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .mobile-bottom-bar .btn {
+        flex: 1;
+        padding: 12px 10px;
+        font-size: 0.92rem;
+    }
+}
+
+/* FORMAT CETAK DOKUMEN KP4 RESMI (F4 1 HALAMAN) */
+@media print {
+    @page {
+        size: 215mm 330mm;
+        margin: 8mm 12mm;
+    }
+
+    body {
+        background: #fff;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .surat-kp4 {
+        width: 100%;
+        min-height: auto;
+        padding: 0;
+        box-shadow: none;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 10.5pt;
+        line-height: 1.28;
+        color: #000;
+    }
+
+    .kop-surat img {
+        width: 100%;
+        height: auto;
+        display: block;
+        margin-bottom: 6px;
+    }
+
+    .judul-surat {
+        text-align: center;
+        font-weight: bold;
+        font-size: 11pt;
+        margin: 6px 0 8px;
+        line-height: 1.3;
+    }
+
+    .pembuka-surat {
+        margin: 0 0 4px;
+    }
+
+    .tabel-identitas {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 4px;
+    }
+
+    .tabel-identitas td {
+        vertical-align: top;
+        padding: 1.5px 2px;
+    }
+
+    .col-no {
+        width: 22px;
+    }
+
+    .col-label {
+        width: 215px;
+    }
+
+    .col-sep {
+        width: 12px;
+        text-align: center;
+    }
+
+    .poin-13 {
+        margin-top: 2px;
+    }
+
+    .tabel-sub13 {
+        width: 100%;
+        border-collapse: collapse;
+        margin-left: 16px;
+    }
+
+    .tabel-sub13 td {
+        vertical-align: top;
+        padding: 1.5px 2px;
+    }
+
+    .sub-huruf {
+        width: 20px;
+    }
+
+    .sub-teks {
+        width: 340px;
+    }
+
+    .tabel-keluarga-cetak {
+        width: calc(100% - 34px);
+        margin-left: 34px;
+        margin-top: 4px;
+        margin-bottom: 6px;
+        border-collapse: collapse;
+        font-size: 9.8pt;
+    }
+
+    .tabel-keluarga-cetak th,
+    .tabel-keluarga-cetak td {
+        border: 1px solid #000;
+        padding: 3px 5px;
+        vertical-align: middle;
+    }
+
+    .tabel-keluarga-cetak th {
+        text-align: center;
+        font-weight: bold;
+    }
+
+    .text-center {
+        text-align: center;
+    }
+
+    .poin-13e {
+        margin-left: 18px;
+        margin-bottom: 6px;
+    }
+
+    .sub-huruf-inline {
+        display: inline-block;
+        width: 16px;
+    }
+
+    .penutup-surat {
+        text-align: justify;
+        margin: 6px 0 10px;
+    }
+
+    .tabel-ttd {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 6px;
+    }
+
+    .tabel-ttd td {
+        vertical-align: top;
+        padding-left: 18px;
+    }
+
+    .ruang-ttd {
+        height: 52px;
+    }
+}
