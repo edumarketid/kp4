@@ -42,10 +42,7 @@ async function muatDaftarGuruReadOnly() {
             selectGuru.appendChild(opt);
         });
 
-        const kepsek = daftarGuru.find(g => {
-            const jab = (g.jabatan || g.tugas_tambahan || "").toLowerCase();
-            return jab.includes("kepala sekolah");
-        });
+        const kepsek = daftarGuru.find(g => Number(g.id_guru ?? g.id) === 1);
         if (kepsek) {
             document.getElementById("namaKepsek").value = kepsek.nama_guru || "";
             document.getElementById("nipKepsek").value = kepsek.nip || "";
