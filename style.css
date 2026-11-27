@@ -97,7 +97,7 @@ body {
     justify-content: space-between;
     background:
         linear-gradient(180deg, rgba(14, 116, 214, 0.55) 0%, rgba(12, 74, 158, 0.45) 52%, rgba(8, 47, 115, 0.94) 100%),
-        url("https://nbwpnhshhpfqtmbwewgk.supabase.co/storage/v1/object/public/media-sekolah/gedung_sekolah.jpg") center/cover no-repeat,
+        url("https://nbwpnhshhpfqtmbwewgk.supabase.co/storage/v1/object/public/media-sekolah/gedung_sekolah.jpeg") center/cover no-repeat,
         linear-gradient(160deg, #0ea5e9 0%, #1d4ed8 55%, #0f296b 100%);
     color: #ffffff;
     overflow: hidden;
