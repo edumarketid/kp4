@@ -15,10 +15,8 @@ const OPSI_PEKERJAAN = [
     "Petani/Pekebun",
     "TNI AD",
     "Polri",
-    "Buruh Harian Lepas",
     "Ibu Rumah Tangga",
     "Pensiunan",
-    "Pelajar/Mahasiswa",
     "Belum Bekerja"
     ];
 const OPSI_KETERANGAN = ["Tercatat", "Tidak Tertanggung"];
