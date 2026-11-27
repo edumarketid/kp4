@@ -274,8 +274,8 @@ function sinkronDataKeluarga() {
     document.getElementById("jumlahAnakInfo").value = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)}) orang anak`;
 }
 
-// 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (DENGAN KOP & PERKAWINAN DI BARIS 1)
-function cetakSuratKP4() {
+// 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (DENGAN KOP DARI CONFIG.JS & PERKAWINAN DI BARIS 1)
+async function cetakSuratKP4() {
     sinkronDataKeluarga();
 
     const nama = document.getElementById("namaLengkap").value.trim() || "-";
@@ -313,10 +313,11 @@ function cetakSuratKP4() {
         </tr>
     `).join("");
 
-    document.getElementById("printOnlyArea").innerHTML = `
+    const printArea = document.getElementById("printOnlyArea");
+    printArea.innerHTML = `
         <div class="surat-kp4">
-           <div class="kop-surat">
-                <img src="./media-sekolah/kop_sekolah2.png" alt="Kop SMKN 1 Wakatobi">
+            <div class="kop-surat">
+                <img src="${KOP_SURAT_URL}" alt="Kop SMKN 1 Wakatobi">
             </div>
 
             <div class="judul-surat">
@@ -412,6 +413,20 @@ function cetakSuratKP4() {
             </table>
         </div>
     `;
+
+    const imgKop = printArea.querySelector("img");
+    if (imgKop) {
+        if (!imgKop.complete) {
+            await new Promise((resolve) => {
+                imgKop.addEventListener("load", resolve, { once: true });
+                imgKop.addEventListener("error", resolve, { once: true });
+                setTimeout(resolve, 1500);
+            });
+        }
+        if (typeof imgKop.decode === "function") {
+            try { await imgKop.decode(); } catch (_) {}
+        }
+    }
 
     window.print();
 }
