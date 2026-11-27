@@ -42,7 +42,6 @@ async function muatDaftarGuruReadOnly() {
             selectGuru.appendChild(opt);
         });
 
-        // Otomatis tarik data Kepala Sekolah / Plt. Kepala Sekolah jika tercantum di tabel guru
         const kepsek = daftarGuru.find(g => {
             const jab = (g.jabatan || g.tugas_tambahan || "").toLowerCase();
             return jab.includes("kepala sekolah");
@@ -93,7 +92,6 @@ async function pilihGuruDariDropdown() {
         ubahStatusKepegawaian();
     }
 
-    // Cek apakah guru sudah pernah menyimpan KP4 di tabel kp4_data
     if (nip && nip !== "-") {
         const { data: existing } = await supabaseClient
             .from("kp4_data")
@@ -141,6 +139,8 @@ function isiFormDariDatabaseKP4(row) {
 
     if (Array.isArray(row.susunan_keluarga) && row.susunan_keluarga.length >= 2) {
         dataKeluarga = row.susunan_keluarga;
+        // Pastikan tanggal perkawinan hanya ada di baris nomor 1 (index 0)
+        dataKeluarga[1].tglKawin = "";
     }
 
     renderKartuKeluargaInput();
@@ -164,7 +164,7 @@ function ubahStatusKepegawaian() {
     document.getElementById("infoDasarPP").textContent = `Otomatis: ${ref.dasarPP}`;
 }
 
-// 4. KARTU SUSUNAN KELUARGA (NYAMAN DI HP MAUPUN LAPTOP)
+// 4. KARTU SUSUNAN KELUARGA (TANGGAL PERKAWINAN HANYA PADA BARIS NO. 1)
 function renderKartuKeluargaInput() {
     const container = document.getElementById("listKeluargaInput");
     container.innerHTML = "";
@@ -174,6 +174,10 @@ function renderKartuKeluargaInput() {
         const isPegawai = index === 0;
         const isPasangan = index === 1;
         const isAnak = index >= 2;
+
+        if (!isPegawai) {
+            item.tglKawin = "";
+        }
 
         const labelPeran = isPegawai
             ? "No. 1 — Pegawai (Otomatis)"
@@ -210,7 +214,7 @@ function renderKartuKeluargaInput() {
                     <input type="text" value="${escapeHtml(item.tglLahir)}" placeholder="09/07/1987"
                         oninput="updateBarisKeluarga(${index}, 'tglLahir', this.value)">
                 </div>
-                ${isPasangan ? `
+                ${isPegawai ? `
                 <div>
                     <label>Tanggal Perkawinan (DD/MM/YYYY)</label>
                     <input type="text" value="${escapeHtml(item.tglKawin)}" placeholder="29/04/2011"
@@ -273,7 +277,7 @@ function sinkronDataKeluarga() {
     document.getElementById("jumlahAnakInfo").value = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)}) orang anak`;
 }
 
-// 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (TABEL HANYA MUNCUL SAAT DICETAK)
+// 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (DENGAN KOP & PERKAWINAN DI BARIS 1)
 function cetakSuratKP4() {
     sinkronDataKeluarga();
 
@@ -306,7 +310,7 @@ function cetakSuratKP4() {
             <td class="text-center">${idx + 1}</td>
             <td>${escapeHtml(item.nama || "-")}</td>
             <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
-            <td class="text-center">${idx === 1 ? escapeHtml(item.tglKawin || "") : ""}</td>
+            <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
             <td class="text-center">${escapeHtml(item.pekerjaan || "")}</td>
             <td class="text-center">${escapeHtml(item.keterangan || "")}</td>
         </tr>
@@ -315,13 +319,13 @@ function cetakSuratKP4() {
     document.getElementById("printOnlyArea").innerHTML = `
         <div class="surat-kp4">
             <div class="kop-surat">
-                <img src="./media-sekolah/kop_sekolah.png" alt="Kop SMKN 1 Wakatobi" onerror="this.style.display='none'; document.getElementById('kopFallback').style.display='block';">
-                <div id="kopFallback" style="display:none; text-align:center; border-bottom:3px double #000; padding-bottom:6px; margin-bottom:8px;">
-                    <div style="font-size:12pt; font-weight:bold;">PEMERINTAH PROVINSI SULAWESI TENGGARA</div>
-                    <div style="font-size:12pt; font-weight:bold;">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
-                    <div style="font-size:14pt; font-weight:bold;">SMKN 1 WAKATOBI</div>
-                    <div style="font-size:9pt;">Jalan Menara Waha No. 68 Wangi-Wangi, Wapia Pia Kecamatan Wangi-Wangi</div>
-                    <div style="font-size:9pt;">Website: smknegeri1wakatobi.sch.id, E-mail: wangiwangismk274@gmail.com (93791)</div>
+                <img src="./media-sekolah/kop_sekolah.png" alt="Kop SMKN 1 Wakatobi" onload="if(this.nextElementSibling) this.nextElementSibling.style.display='none';" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';">
+                <div class="kop-teks-resmi">
+                    <div class="kop-baris-1">PEMERINTAH PROVINSI SULAWESI TENGGARA</div>
+                    <div class="kop-baris-1">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
+                    <div class="kop-baris-2">SMKN 1 WAKATOBI</div>
+                    <div class="kop-baris-3">Jalan Menara Waha No. 68 Wangi-Wangi, Wapia Pia Kecamatan Wangi-Wangi</div>
+                    <div class="kop-baris-3">Website: smknegeri1wakatobi.sch.id, E-mail: wangiwangismk274@gmail.com (93791)</div>
                 </div>
             </div>
 
@@ -430,6 +434,10 @@ async function simpanDataKP4() {
     if (!nip || !nama) {
         tampilkanNotif("Nama Lengkap dan NIP wajib diisi sebelum menyimpan!", "error");
         return;
+    }
+
+    if (dataKeluarga[1]) {
+        dataKeluarga[1].tglKawin = "";
     }
 
     const payload = {
