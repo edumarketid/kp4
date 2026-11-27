@@ -297,8 +297,8 @@ async function cetakSuratKP4() {
     const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
     const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
     const dasarPP = REFERENSI_KEPEGAWAIAN[status].dasarPP;
-    const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, ......................";
-    const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Kepala Sekolah,";
+    const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, 30 November 2026";
+    const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Plt. Kepala Sekolah,";
     const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
     const nipKepsek = document.getElementById("nipKepsek").value.trim() || "-";
 
