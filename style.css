@@ -457,17 +457,19 @@ body {
     }
 
     .tabel-ttd {
-        width: 100%;
-        border-collapse: collapse;
-        margin-top: 6px;
-    }
+    width: 100%;
+    box-sizing: border-box;
+    border-collapse: collapse;
+    margin-top: 6px;
+}
 
-    .tabel-ttd td {
-        vertical-align: top;
-        padding-left: 18px;
-    }
+.tabel-ttd td {
+    vertical-align: top;
+    box-sizing: border-box;
+    padding-left: 28px;
+}
 
-    .ruang-ttd {
-        height: 52px;
-    }
+.tabel-ttd td:last-child {
+    padding-left: 52px;
+}
 }
