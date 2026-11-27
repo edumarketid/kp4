@@ -318,15 +318,8 @@ function cetakSuratKP4() {
 
     document.getElementById("printOnlyArea").innerHTML = `
         <div class="surat-kp4">
-            <div class="kop-surat">
-                <img src="./media-sekolah/kop_sekolah.png" alt="Kop SMKN 1 Wakatobi" onload="if(this.nextElementSibling) this.nextElementSibling.style.display='none';" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';">
-                <div class="kop-teks-resmi">
-                    <div class="kop-baris-1">PEMERINTAH PROVINSI SULAWESI TENGGARA</div>
-                    <div class="kop-baris-1">DINAS PENDIDIKAN DAN KEBUDAYAAN</div>
-                    <div class="kop-baris-2">SMKN 1 WAKATOBI</div>
-                    <div class="kop-baris-3">Jalan Menara Waha No. 68 Wangi-Wangi, Wapia Pia Kecamatan Wangi-Wangi</div>
-                    <div class="kop-baris-3">Website: smknegeri1wakatobi.sch.id, E-mail: wangiwangismk274@gmail.com (93791)</div>
-                </div>
+           <div class="kop-surat">
+                <img src="./media-sekolah/kop_sekolah2.png" alt="Kop SMKN 1 Wakatobi">
             </div>
 
             <div class="judul-surat">
