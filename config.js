@@ -6,7 +6,7 @@ const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // Kop Surat Resmi SMKN 1 Wakatobi
 // Kop Surat Resmi SMKN 1 Wakatobi (dari Supabase Storage Bucket)
-const KOP_SURAT_URL = `${SUPABASE_URL}/storage/v1/object/public/media-sekolah/kop_sekolah2.png`;
+const KOP_SURAT_URL = `${SUPABASE_URL}/storage/v1/object/public/media-sekolah/kop_sekolah.png`;
 
 // Referensi Kepegawaian (Poin 6, 8, & 11)
 const REFERENSI_KEPEGAWAIAN = {
