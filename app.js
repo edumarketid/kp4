@@ -395,7 +395,7 @@ async function cetakSuratKP4() {
     const dasarPP = (status.includes("PNS") && !status.includes("PPPK"))
         ? "PP. No. 05 Tahun 2024"
         : (REFERENSI_KEPEGAWAIAN[status]?.dasarPP || "PP. No. 11 Tahun 2024");
-    const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, 30 November 2026";
+    const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, 28 November 2026";
     const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Plt. Kepala Sekolah,";
     const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
     const nipKepsek = document.getElementById("nipKepsek").value.trim() || "-";
