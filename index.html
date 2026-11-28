@@ -138,7 +138,7 @@
                     </div>
                     <div class="form-group">
                         <label>3. Tempat / Tanggal Lahir</label>
-                        <input type="text" id="ttl" placeholder="Contoh: Waha, 09 Juli 1980">
+                        <input type="text" id="ttl" placeholder="Contoh: Waha, 09 Juli 1980" oninput="sinkronDataKeluarga()">
                     </div>
                     <div class="form-group">
                         <label>4. Jenis Kelamin</label>
@@ -185,19 +185,32 @@
 
                 <div class="form-grid-2">
                     <div class="form-group">
-                        <label>10. Masa Kerja Golongan (2 Digit)</label>
+                        <label>Tanggal, Bulan & Tahun SK / TMT</label>
                         <div class="masa-kerja-box">
-                            <input type="text" inputmode="numeric" id="mkTahun" maxlength="2" placeholder="01" oninput="formatDuaDigit(this)">
-                            <span>Tahun</span>
-                            <input type="text" inputmode="numeric" id="mkBulan" maxlength="2" placeholder="10" oninput="formatDuaDigit(this)">
-                            <span>Bulan</span>
+                            <input type="text" inputmode="numeric" id="tglSK" maxlength="2" placeholder="DD" oninput="formatDuaDigit(this); hitungMasaKerjaOtomatis()">
+                            <span>/</span>
+                            <input type="text" inputmode="numeric" id="blnSK" maxlength="2" placeholder="MM" oninput="formatDuaDigit(this); hitungMasaKerjaOtomatis()">
+                            <span>/</span>
+                            <input type="text" inputmode="numeric" id="thnSK" maxlength="4" placeholder="YYYY" style="width: 88px;" oninput="formatTahunEmpatDigit(this); hitungMasaKerjaOtomatis()">
                         </div>
+                        <small class="hint">Diisi tanggal, bulan, dan tahun SK untuk menghitung masa kerja otomatis.</small>
                     </div>
                     <div class="form-group">
-                        <label>11. Gaji Pokok Sesuai KGB / SK Terakhir</label>
-                        <input type="number" inputmode="numeric" id="gajiPokok" placeholder="Contoh: 3203600">
-                        <small class="hint" id="infoDasarPP">Otomatis: PP. No. 11 Tahun 2024</small>
+                        <label>10. Masa Kerja Golongan (Otomatis)</label>
+                        <div class="masa-kerja-box">
+                            <input type="text" inputmode="numeric" id="mkTahun" maxlength="2" placeholder="00" readonly class="input-locked">
+                            <span>Tahun</span>
+                            <input type="text" inputmode="numeric" id="mkBulan" maxlength="2" placeholder="00" readonly class="input-locked">
+                            <span>Bulan</span>
+                        </div>
+                        <small class="hint">Otomatis 00 Tahun 00 Bulan dari tanggal SK.</small>
                     </div>
+                </div>
+
+                <div class="form-group">
+                    <label>11. Gaji Pokok Sesuai KGB / SK Terakhir</label>
+                    <input type="number" inputmode="numeric" id="gajiPokok" placeholder="Contoh: 3203600">
+                    <small class="hint" id="infoDasarPP">Otomatis: PP. No. 11 Tahun 2024</small>
                 </div>
 
                 <div class="form-group">
@@ -225,12 +238,15 @@
 
                 <div class="keluarga-header">
                     <label>13.d Susunan Keluarga</label>
-                    <button type="button" class="btn btn-sm btn-secondary" onclick="tambahBarisAnak()">+ Tambah Anak</button>
                 </div>
 
                 <div id="listKeluargaInput" class="keluarga-cards-container"></div>
 
-                <div class="form-group" style="margin-top: 12px;">
+                <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="tambahBarisAnak()">+ Tambah Anak</button>
+                </div>
+
+                <div class="form-group" style="margin-top: 14px;">
                     <label>13.e Jumlah Anak Seluruhnya (Otomatis dihitung mulai no. 3)</label>
                     <input type="text" id="jumlahAnakInfo" readonly class="input-locked">
                 </div>
@@ -241,7 +257,7 @@
                 <div class="form-grid-2">
                     <div class="form-group">
                         <label>Tempat & Tanggal Surat (Input Manual)</label>
-                        <input type="text" id="tanggalSurat" placeholder="Contoh: Wangi-Wangi, 3 Desember 2025">
+                        <input type="text" id="tanggalSurat" placeholder="Contoh: Wangi-Wangi, 3 Desember 2025" oninput="hitungMasaKerjaOtomatis()">
                     </div>
                     <div class="form-group">
                         <label>Jabatan Penandatangan Sekolah</label>
