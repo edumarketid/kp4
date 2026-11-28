@@ -62,7 +62,7 @@ async function muatDaftarGuruReadOnly() {
             document.getElementById("namaKepsek").value = kepsek.nama_guru || "";
             document.getElementById("nipKepsek").value = kepsek.nip || "";
             const jabKepsek = (kepsek.jabatan || kepsek.tugas_tambahan || "").toLowerCase();
-            document.getElementById("jabatanKepsek").value = jabKepsek.includes("plt") ? "Plt. Kepala Sekolah,";
+            document.getElementById("jabatanKepsek").value = jabKepsek.includes("plt") ? "Plt. Kepala Sekolah," : "Kepala Sekolah,";
         }
     } catch (err) {
         console.error("Gagal membaca tabel guru:", err);
