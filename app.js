@@ -397,8 +397,8 @@ async function cetakSuratKP4() {
         : (REFERENSI_KEPEGAWAIAN[status]?.dasarPP || "PP. No. 11 Tahun 2024");
     const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, 28 November 2026";
     const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Plt. Kepala Sekolah,";
-    const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
-    const nipKepsek = document.getElementById("nipKepsek").value.trim() || "-";
+    const namaKepsek = document.getElementById("namaKepsek").value.trim() || "Abdul Kaharuddin, S.Pd.I.";
+    const nipKepsek = document.getElementById("nipKepsek").value.trim() || "197511222010011007";
 
     const barisKeluargaHtml = dataKeluarga.map((item, idx) => `
         <tr>
