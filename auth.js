@@ -248,15 +248,15 @@ function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
     const pensiun = Number(row.pensiun || 0);
 
     const barisKeluargaHtml = susunan.map((item, idx) => `
-        <tr>
-            <td class="text-center">${idx + 1}</td>
-            <td>${escapeHtml(item.nama || "-")}</td>
-            <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
-            <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
-            <td class="text-center">${escapeHtml(item.pekerjaan || "")}</td>
-            <td class="text-center">${escapeHtml(item.keterangan || "")}</td>
-        </tr>
-    `).join("");
+    <tr style="break-inside: avoid; page-break-inside: avoid;">
+        <td class="text-center">${idx + 1}</td>
+        <td>${escapeHtml(item.nama || "-")}</td>
+        <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
+        <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
+        <td class="text-center">${escapeHtml(item.pekerjaan || "")}</td>
+        <td class="text-center">${escapeHtml(item.keterangan || "")}</td>
+    </tr>
+`).join("");
 
     return `
         <div class="surat-kp4" style="${withPageBreak ? "page-break-after: always;" : ""}">
