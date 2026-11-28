@@ -69,25 +69,17 @@ async function prosesLogin(event) {
 
     try {
         // 1. Cek sebagai Admin (tabel admin: username & password)
-        let adminData = null;
-        let adminErr = null;
-        try {
-            const resAdmin = await supabaseClient
-                .from("admin")
-                .select("*")
-                .eq("username", username)
-                .eq("password", password)
-                .maybeSingle();
-            adminData = resAdmin.data;
-            adminErr = resAdmin.error;
-        } catch (eAdmin) {
-            adminErr = eAdmin;
-        }
+        const { data: adminData, error: adminErr } = await supabaseClient
+            .from("admin")
+            .select("*")
+            .eq("username", username)
+            .eq("password", password)
+            .maybeSingle();
 
         if (!adminErr && adminData) {
             const sessionObj = {
                 role: "admin",
-                nama: adminData.nama || adminData.nama_admin || adminData.username || "Administrator",
+                nama: adminData.nama || adminData.username || "Administrator",
                 username: adminData.username
             };
             simpanSesiDanMasuk(sessionObj, rememberMe);
@@ -102,9 +94,7 @@ async function prosesLogin(event) {
             .eq("password", password)
             .maybeSingle();
 
-        if (guruErr && adminErr) {
-            throw new Error(adminErr.message || guruErr.message);
-        }
+        if (guruErr) throw guruErr;
 
         if (guruData) {
             const sessionObj = {
@@ -116,10 +106,6 @@ async function prosesLogin(event) {
             };
             simpanSesiDanMasuk(sessionObj, rememberMe);
             return;
-        }
-
-        if (adminErr) {
-            console.warn("Peringatan query tabel admin:", adminErr.message);
         }
 
         tampilkanPesanLogin("Username / No. HP atau Password tidak sesuai.");
@@ -249,11 +235,10 @@ async function cetakSemuaKP4Admin() {
 }
 
 function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
-    const isBelumMenikahRow = Boolean(row.belum_menikah);
     const status = row.status_kepegawaian || "Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)";
     const dasarPP = (REFERENSI_KEPEGAWAIAN[status] || REFERENSI_KEPEGAWAIAN["Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)"]).dasarPP;
     const susunan = Array.isArray(row.susunan_keluarga) ? row.susunan_keluarga : [];
-    const namaPasangan = isBelumMenikahRow ? "-" : ((susunan[1]?.nama || row.nama_pasangan || "").trim() || "-");
+    const namaPasangan = (susunan[1]?.nama || row.nama_pasangan || "").trim() || "-";
     const jumlahAnak = Math.max(0, susunan.length - 2);
     const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
     const mkTahun = String(row.masa_kerja_tahun || "00").padStart(2, "0");
@@ -262,13 +247,9 @@ function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
     const penghasilanLain = Number(row.penghasilan_lain || 0);
     const pensiun = Number(row.pensiun || 0);
 
-    const barisKeluargaAktif = susunan
-        .map((item, idx) => ({ item, idx }))
-        .filter(({ idx }) => !(idx === 1 && isBelumMenikahRow));
-
-    const barisKeluargaHtml = barisKeluargaAktif.map(({ item, idx }, noUrutCetak) => `
+    const barisKeluargaHtml = susunan.map((item, idx) => `
         <tr>
-            <td class="text-center">${noUrutCetak + 1}</td>
+            <td class="text-center">${idx + 1}</td>
             <td>${escapeHtml(item.nama || "-")}</td>
             <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
             <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
