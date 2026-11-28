@@ -18,7 +18,7 @@ const OPSI_PEKERJAAN = [
     "Ibu Rumah Tangga",
     "Pensiunan",
     "Belum Bekerja"
-    ];
+];
 const OPSI_KETERANGAN = ["Tercatat", "Tertanggung", "Tidak Tertanggung"];
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -26,6 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     ubahStatusKepegawaian();
     renderKartuKeluargaInput();
     sinkronDataKeluarga();
+    hitungMasaKerjaOtomatis();
     await muatDaftarGuruReadOnly();
 });
 
@@ -136,6 +137,11 @@ function isiFormDariDatabaseKP4(row) {
 
     document.getElementById("jabatan").value = row.jabatan || "";
     document.getElementById("pangkatGolongan").value = row.pangkat_golongan || "";
+
+    document.getElementById("tglSK").value = row.sk_tanggal || "";
+    document.getElementById("blnSK").value = row.sk_bulan || "";
+    document.getElementById("thnSK").value = row.sk_tahun || "";
+
     document.getElementById("mkTahun").value = row.masa_kerja_tahun || "";
     document.getElementById("mkBulan").value = row.masa_kerja_bulan || "";
     document.getElementById("gajiPokok").value = row.gaji_pokok || "";
@@ -156,26 +162,92 @@ function isiFormDariDatabaseKP4(row) {
 
     renderKartuKeluargaInput();
     sinkronDataKeluarga();
+
+    if (row.sk_tahun) {
+        hitungMasaKerjaOtomatis();
+    }
 }
 
-// 3. PERUBAHAN STATUS KEPEGAWAIAN (PNS / PPPK)
+// 3. PERUBAHAN STATUS KEPEGAWAIAN (PNS -> PP. No. 05 Tahun 2024, PPPK -> PP. No. 11 Tahun 2024)
 function ubahStatusKepegawaian() {
     const status = document.getElementById("statusKepegawaian").value;
-    const ref = REFERENSI_KEPEGAWAIAN[status];
-    const selectPangkat = document.getElementById("pangkatGolongan");
+    const ref = REFERENSI_KEPEGAWAIAN[status] || {
+        dasarPP: status.includes("PNS") && !status.includes("PPPK")
+            ? "PP. No. 05 Tahun 2024"
+            : "PP. No. 11 Tahun 2024",
+        pangkatGolongan: []
+    };
 
+    const dasarPPFinal = (status.includes("PNS") && !status.includes("PPPK"))
+        ? "PP. No. 05 Tahun 2024"
+        : (ref.dasarPP || "PP. No. 11 Tahun 2024");
+
+    const selectPangkat = document.getElementById("pangkatGolongan");
     selectPangkat.innerHTML = "";
-    ref.pangkatGolongan.forEach(item => {
+    (ref.pangkatGolongan || []).forEach(item => {
         const opt = document.createElement("option");
         opt.value = item;
         opt.textContent = item;
         selectPangkat.appendChild(opt);
     });
 
-    document.getElementById("infoDasarPP").textContent = `Otomatis: ${ref.dasarPP}`;
+    document.getElementById("infoDasarPP").textContent = `Otomatis: ${dasarPPFinal}`;
 }
 
-// 4. KARTU SUSUNAN KELUARGA (TANGGAL PERKAWINAN HANYA PADA BARIS NO. 1)
+// HITUNG MASA KERJA OTOMATIS DARI TANGGAL, BULAN, DAN TAHUN SK
+function hitungMasaKerjaOtomatis() {
+    const tglVal = parseInt(document.getElementById("tglSK")?.value || "", 10);
+    const blnVal = parseInt(document.getElementById("blnSK")?.value || "", 10);
+    const thnVal = parseInt(document.getElementById("thnSK")?.value || "", 10);
+
+    const elMkTahun = document.getElementById("mkTahun");
+    const elMkBulan = document.getElementById("mkBulan");
+    if (!elMkTahun || !elMkBulan) return;
+
+    if (!thnVal || String(thnVal).length < 4 || !blnVal || blnVal < 1 || blnVal > 12) {
+        elMkTahun.value = "00";
+        elMkBulan.value = "00";
+        return;
+    }
+
+    const hariSK = (tglVal && tglVal >= 1 && tglVal <= 31) ? tglVal : 1;
+    const tanggalAcuan = ekstrakTanggalAcuanSurat() || new Date();
+
+    let tahun = tanggalAcuan.getFullYear() - thnVal;
+    let bulan = (tanggalAcuan.getMonth() + 1) - blnVal;
+    let hari = tanggalAcuan.getDate() - hariSK;
+
+    if (hari < 0) {
+        bulan -= 1;
+    }
+    if (bulan < 0) {
+        tahun -= 1;
+        bulan += 12;
+    }
+
+    if (tahun < 0) {
+        tahun = 0;
+        bulan = 0;
+    }
+
+    elMkTahun.value = String(Math.max(0, tahun)).padStart(2, "0");
+    elMkBulan.value = String(Math.max(0, bulan)).padStart(2, "0");
+}
+
+function ekstrakTanggalAcuanSurat() {
+    const teksSurat = document.getElementById("tanggalSurat")?.value || "";
+    const bulanMap = {
+        januari: 0, februari: 1, maret: 2, april: 3, mei: 4, juni: 5,
+        juli: 6, agustus: 7, september: 8, oktober: 9, november: 10, desember: 11
+    };
+    const match = teksSurat.toLowerCase().match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+    if (match && bulanMap[match[2]] !== undefined) {
+        return new Date(Number(match[3]), bulanMap[match[2]], Number(match[1]));
+    }
+    return null;
+}
+
+// 4. KARTU SUSUNAN KELUARGA (TANGGAL PERKAWINAN HANYA PADA BARIS NO. 1 & TTL NO. 1 OTOMATIS)
 function renderKartuKeluargaInput() {
     const container = document.getElementById("listKeluargaInput");
     container.innerHTML = "";
@@ -221,8 +293,9 @@ function renderKartuKeluargaInput() {
                         oninput="updateBarisKeluarga(${index}, 'nama', this.value)">
                 </div>
                 <div>
-                    <label>Tanggal Kelahiran (DD/MM/YYYY)</label>
-                    <input type="text" value="${escapeHtml(item.tglLahir)}" placeholder="09/07/1987"
+                    <label>${isPegawai ? "Tanggal Kelahiran (Otomatis dari TTL)" : "Tanggal Kelahiran (DD/MM/YYYY)"}</label>
+                    <input type="text" id="kelTglLahir_${index}" value="${escapeHtml(item.tglLahir)}" placeholder="09/07/1987"
+                        ${isPegawai ? "readonly class='input-locked'" : ""}
                         oninput="updateBarisKeluarga(${index}, 'tglLahir', this.value)">
                 </div>
                 ${isPegawai ? `
@@ -281,6 +354,14 @@ function sinkronDataKeluarga() {
     const inputNamaBaris1 = document.getElementById("kelNama_0");
     if (inputNamaBaris1) inputNamaBaris1.value = nama;
 
+    // Tanggal kelahiran baris No. 1 otomatis dari TTL biodata awal
+    const ttlVal = document.getElementById("ttl")?.value || "";
+    const tglLahirOtomatis = ekstrakTanggalDariTTL(ttlVal) || ttlVal.trim();
+    dataKeluarga[0].tglLahir = tglLahirOtomatis;
+
+    const inputTglLahirBaris1 = document.getElementById("kelTglLahir_0");
+    if (inputTglLahirBaris1) inputTglLahirBaris1.value = tglLahirOtomatis;
+
     const namaPasangan = (dataKeluarga[1]?.nama || "").trim();
     document.getElementById("kawinSahDengan").value = namaPasangan;
 
@@ -291,6 +372,7 @@ function sinkronDataKeluarga() {
 // 5. CETAK / SIMPAN PDF FORMAT KP4 RESMI (DENGAN KOP DARI CONFIG.JS & PERKAWINAN DI BARIS 1)
 async function cetakSuratKP4() {
     sinkronDataKeluarga();
+    hitungMasaKerjaOtomatis();
 
     const nama = document.getElementById("namaLengkap").value.trim() || "-";
     const nip = document.getElementById("nip").value.trim() || "-";
@@ -310,7 +392,9 @@ async function cetakSuratKP4() {
     const namaPasangan = (dataKeluarga[1]?.nama || "").trim() || "-";
     const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
     const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
-    const dasarPP = REFERENSI_KEPEGAWAIAN[status].dasarPP;
+    const dasarPP = (status.includes("PNS") && !status.includes("PPPK"))
+        ? "PP. No. 05 Tahun 2024"
+        : (REFERENSI_KEPEGAWAIAN[status]?.dasarPP || "PP. No. 11 Tahun 2024");
     const tanggalSurat = document.getElementById("tanggalSurat").value.trim() || "Wangi-Wangi, 30 November 2026";
     const jabatanKepsek = document.getElementById("jabatanKepsek").value.trim() || "Plt. Kepala Sekolah,";
     const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
@@ -447,6 +531,9 @@ async function cetakSuratKP4() {
 
 // 6. SIMPAN DATA KE TABEL kp4_data SUPABASE
 async function simpanDataKP4() {
+    sinkronDataKeluarga();
+    hitungMasaKerjaOtomatis();
+
     const nip = document.getElementById("nip").value.trim();
     const nama = document.getElementById("namaLengkap").value.trim();
 
@@ -469,6 +556,9 @@ async function simpanDataKP4() {
         jabatan: document.getElementById("jabatan").value.trim(),
         pangkat_golongan: document.getElementById("pangkatGolongan").value,
         instansi: document.getElementById("instansi").value,
+        sk_tanggal: document.getElementById("tglSK")?.value.trim() || "",
+        sk_bulan: document.getElementById("blnSK")?.value.trim() || "",
+        sk_tahun: document.getElementById("thnSK")?.value.trim() || "",
         masa_kerja_tahun: (document.getElementById("mkTahun").value.trim() || "00").padStart(2, "0"),
         masa_kerja_bulan: (document.getElementById("mkBulan").value.trim() || "00").padStart(2, "0"),
         gaji_pokok: Number(document.getElementById("gajiPokok").value || 0),
@@ -500,6 +590,10 @@ async function simpanDataKP4() {
 // UTILITAS
 function formatDuaDigit(el) {
     el.value = el.value.replace(/\D/g, "").slice(0, 2);
+}
+
+function formatTahunEmpatDigit(el) {
+    el.value = el.value.replace(/\D/g, "").slice(0, 4);
 }
 
 function formatRupiah(angka) {
