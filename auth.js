@@ -235,10 +235,11 @@ async function cetakSemuaKP4Admin() {
 }
 
 function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
+    const isBelumMenikahRow = Boolean(row.belum_menikah);
     const status = row.status_kepegawaian || "Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)";
     const dasarPP = (REFERENSI_KEPEGAWAIAN[status] || REFERENSI_KEPEGAWAIAN["Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)"]).dasarPP;
     const susunan = Array.isArray(row.susunan_keluarga) ? row.susunan_keluarga : [];
-    const namaPasangan = (susunan[1]?.nama || row.nama_pasangan || "").trim() || "-";
+    const namaPasangan = isBelumMenikahRow ? "-" : ((susunan[1]?.nama || row.nama_pasangan || "").trim() || "-");
     const jumlahAnak = Math.max(0, susunan.length - 2);
     const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
     const mkTahun = String(row.masa_kerja_tahun || "00").padStart(2, "0");
@@ -247,9 +248,13 @@ function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
     const penghasilanLain = Number(row.penghasilan_lain || 0);
     const pensiun = Number(row.pensiun || 0);
 
-    const barisKeluargaHtml = susunan.map((item, idx) => `
+    const barisKeluargaAktif = susunan
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ idx }) => !(idx === 1 && isBelumMenikahRow));
+
+    const barisKeluargaHtml = barisKeluargaAktif.map(({ item, idx }, noUrutCetak) => `
         <tr>
-            <td class="text-center">${idx + 1}</td>
+            <td class="text-center">${noUrutCetak + 1}</td>
             <td>${escapeHtml(item.nama || "-")}</td>
             <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
             <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
@@ -350,3 +355,6 @@ function bangunHtmlSuratKP4DariRow(row, withPageBreak) {
         </div>
     `;
 }
+```[cite: 9]
+
+Pastikan guru yang belum menikah sudah menekan **Simpan Data** setelah mengaktifkan opsi belum menikah agar nilai `belum_menikah` tersimpan ke tabel `kp4_data` dan terbaca saat admin menjalankan **Cetak Semua**[cite: 9].
