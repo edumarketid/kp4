@@ -1,4 +1,5 @@
 let daftarGuru = [];
+let belumMenikah = false;
 let dataKeluarga = [
     { nama: "", tglLahir: "", tglKawin: "", pekerjaan: "PPPK", keterangan: "Tercatat" },
     { nama: "", tglLahir: "", tglKawin: "", pekerjaan: "PPPK", keterangan: "Tidak Tertanggung" }
@@ -154,6 +155,10 @@ function isiFormDariDatabaseKP4(row) {
     if (row.kepala_sekolah_nip) document.getElementById("nipKepsek").value = row.kepala_sekolah_nip;
     if (row.kepala_sekolah_jabatan) document.getElementById("jabatanKepsek").value = row.kepala_sekolah_jabatan;
 
+    belumMenikah = Boolean(row.belum_menikah);
+    const cbBelumMenikah = document.getElementById("belumMenikah");
+    if (cbBelumMenikah) cbBelumMenikah.checked = belumMenikah;
+
     if (Array.isArray(row.susunan_keluarga) && row.susunan_keluarga.length >= 2) {
         dataKeluarga = row.susunan_keluarga;
         // Pastikan tanggal perkawinan hanya ada di baris nomor 1 (index 0)
@@ -247,6 +252,21 @@ function ekstrakTanggalAcuanSurat() {
     return null;
 }
 
+// SAKLAR BELUM MENIKAH (MENYEMBUNYIKAN BARIS NO. 2 SUAMI/ISTRI SAAT CETAK)
+function toggleBelumMenikah() {
+    const el = document.getElementById("belumMenikah");
+    belumMenikah = el ? Boolean(el.checked) : false;
+
+    if (belumMenikah && dataKeluarga[1]) {
+        dataKeluarga[1].nama = "";
+        dataKeluarga[1].tglLahir = "";
+        dataKeluarga[1].tglKawin = "";
+    }
+
+    renderKartuKeluargaInput();
+    sinkronDataKeluarga();
+}
+
 // 4. KARTU SUSUNAN KELUARGA (TANGGAL PERKAWINAN HANYA PADA BARIS NO. 1 & TTL NO. 1 OTOMATIS)
 function renderKartuKeluargaInput() {
     const container = document.getElementById("listKeluargaInput");
@@ -280,6 +300,10 @@ function renderKartuKeluargaInput() {
 
         const card = document.createElement("div");
         card.className = "keluarga-item-card";
+        if (isPasangan && belumMenikah) {
+            card.style.display = "none";
+        }
+
         card.innerHTML = `
             <div class="keluarga-item-head">
                 <span class="badge-peran">${labelPeran}</span>
@@ -362,8 +386,14 @@ function sinkronDataKeluarga() {
     const inputTglLahirBaris1 = document.getElementById("kelTglLahir_0");
     if (inputTglLahirBaris1) inputTglLahirBaris1.value = tglLahirOtomatis;
 
-    const namaPasangan = (dataKeluarga[1]?.nama || "").trim();
-    document.getElementById("kawinSahDengan").value = namaPasangan;
+    const elKawinSah = document.getElementById("kawinSahDengan");
+    if (elKawinSah) {
+        if (belumMenikah) {
+            elKawinSah.value = "-";
+        } else {
+            elKawinSah.value = (dataKeluarga[1]?.nama || "").trim();
+        }
+    }
 
     const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
     document.getElementById("jumlahAnakInfo").value = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)}) orang anak`;
@@ -389,7 +419,7 @@ async function cetakSuratKP4() {
     const alamat = document.getElementById("alamat").value.trim() || "-";
     const penghasilanLain = Number(document.getElementById("penghasilanLain").value || 0);
     const pensiun = Number(document.getElementById("pensiun").value || 0);
-    const namaPasangan = (dataKeluarga[1]?.nama || "").trim() || "-";
+    const namaPasangan = belumMenikah ? "-" : ((dataKeluarga[1]?.nama || "").trim() || "-");
     const jumlahAnak = Math.max(0, dataKeluarga.length - 2);
     const teksJumlahAnak = `${jumlahAnak} (${angkaKeTerbilang(jumlahAnak)})`;
     const dasarPP = (status.includes("PNS") && !status.includes("PPPK"))
@@ -400,9 +430,14 @@ async function cetakSuratKP4() {
     const namaKepsek = document.getElementById("namaKepsek").value.trim() || "-";
     const nipKepsek = document.getElementById("nipKepsek").value.trim() || "-";
 
-    const barisKeluargaHtml = dataKeluarga.map((item, idx) => `
+    // Filter baris pasangan (index 1) jika belumMenikah aktif agar tabel cetak hanya menampilkan baris aktif
+    const barisKeluargaAktif = dataKeluarga
+        .map((item, idx) => ({ item, idx }))
+        .filter(({ idx }) => !(idx === 1 && belumMenikah));
+
+    const barisKeluargaHtml = barisKeluargaAktif.map(({ item, idx }, noUrutCetak) => `
         <tr>
-            <td class="text-center">${idx + 1}</td>
+            <td class="text-center">${noUrutCetak + 1}</td>
             <td>${escapeHtml(item.nama || "-")}</td>
             <td class="text-center">${escapeHtml(item.tglLahir || "")}</td>
             <td class="text-center">${idx === 0 ? escapeHtml(item.tglKawin || "") : ""}</td>
@@ -565,7 +600,8 @@ async function simpanDataKP4() {
         alamat: document.getElementById("alamat").value.trim(),
         penghasilan_lain: Number(document.getElementById("penghasilanLain").value || 0),
         pensiun: Number(document.getElementById("pensiun").value || 0),
-        nama_pasangan: (dataKeluarga[1]?.nama || "").trim(),
+        belum_menikah: belumMenikah,
+        nama_pasangan: belumMenikah ? "" : (dataKeluarga[1]?.nama || "").trim(),
         susunan_keluarga: dataKeluarga,
         tanggal_surat: document.getElementById("tanggalSurat").value.trim(),
         kepala_sekolah_nama: document.getElementById("namaKepsek").value.trim(),
